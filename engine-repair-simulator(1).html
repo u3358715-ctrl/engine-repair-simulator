@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101820">
+<title>Engine Repair Simulator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#fff;font:16px system-ui,sans-serif}
+header{position:sticky;top:0;background:#1b2b38;padding:12px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+button,select,input{font:inherit}button{background:#294457;color:white;border:1px solid #59778c;border-radius:9px;padding:10px;cursor:pointer}
+button.primary{background:#b94c25;border-color:#ef895b}.wrap{max-width:900px;margin:auto;padding:12px}
+.stats,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:#1b2a36;border:1px solid #40596b;border-radius:11px;padding:12px;margin:8px 0}
+.muted{color:#b8c8d3;font-size:13px}.stage{border-radius:12px;overflow:hidden;background:linear-gradient(155deg,#344b5a,#15212b 65%,#080d12);padding:15px;min-height:260px}
+.bike{height:210px;max-width:450px;margin:auto;position:relative}.wheel{position:absolute;bottom:12px;width:91px;height:91px;border:9px solid #10161c;border-radius:50%;background:radial-gradient(circle,#b1bdc3 0 8%,#304452 9% 25%,#9ba8ae 26% 30%,#192631 31%);box-shadow:0 0 0 3px #71818a}.a{left:3%}.b{right:3%}.frame{position:absolute;left:23%;right:20%;bottom:57px;height:90px;border-left:8px solid #d65a2b;border-bottom:9px solid #d65a2b;transform:skew(-20deg)}.tank{position:absolute;left:36%;top:41px;width:35%;height:49px;background:linear-gradient(130deg,#ff9852,#b8371d);border:2px solid #ffbd7d;border-radius:45% 20% 35% 20%;transform:rotate(-7deg)}.seat{position:absolute;left:26%;top:28px;width:34%;height:15px;background:#11171d;border-radius:20px;transform:rotate(-5deg)}.motor{position:absolute;left:43%;top:103px;width:64px;height:52px;background:linear-gradient(135deg,#bdc5c9,#4c5b65);border:3px solid #17232b;border-radius:9px}.handle{position:absolute;left:62%;top:23px;width:75px;height:30px;border-top:6px solid #c2cbd0;border-right:6px solid #c2cbd0}
+.field{background:#0c151d;border:1px solid #526b7c;border-radius:8px;padding:9px;color:white;width:100%;margin:5px 0}.item{background:#203342;border:1px solid #465e70;border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:7px}.menu{display:none;position:fixed;inset:0 auto 0 0;width:min(88%,340px);background:#111c27;z-index:5;padding:12px;box-shadow:8px 0 28px #000b;overflow:auto}.menu.open{display:block}.menu button{width:100%;text-align:left;margin:4px 0}.rpm{font-size:28px;font-weight:800}.meter{height:12px;background:#0b1117;border-radius:20px;overflow:hidden}.meter div{height:100%;background:linear-gradient(90deg,#35b979,#e7b44b,#e35c37);width:0}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div><b>🔧 ENGINE REPAIR SIMULATOR</b><div class="muted">Motorcycle & engine workshop</div></div><button id="open">☰ MENU</button></header>
+<div class="menu" id="menu"><button id="close">✕ CLOSE MENU</button><input id="search" class="field" placeholder="🔎 Browse menu options"><div id="nav"></div></div>
+<main class="wrap">
+<div class="stats"><div class="card"><div class="muted">CASH</div><b id="money">$2,500</b></div><div class="card"><div class="muted">LEVEL</div><b id="level">1</b></div><div class="card"><div class="muted">XP</div><b id="xp">0</b></div></div>
+<section id="content"></section>
+<div class="card"><b>ENGINE RPM</b><div class="muted" id="limit">Petrol limit: 8,000 RPM</div><div class="rpm"><span id="rpm">0</span> RPM</div><div class="meter"><div id="meter"></div></div><div class="grid" style="margin-top:10px"><button class="primary" id="throttle">HOLD TO REV</button><button id="stop">STOP ENGINE</button></div><div class="muted">Hold the throttle to rev; release to let RPM fall.</div></div>
+<p class="muted">Standalone HTML game. Progress is kept during this browser session.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const S={cash:2500,xp:0,level:1,fuel:'Petrol',cyl:1,rpm:0,held:false,parts:{'Spark Plug':1,'Oil Filter':1,'Piston':0,'Brake Pads':0,'Air Filter':0},tools:{'Wrench Set':true,'Screwdriver':true,'Socket Set':false,'Torque Wrench':false},fluids:{'Engine Oil':1,Coolant:0,'Brake Fluid':0,'Fork Oil':0,Cleaner:0},done:[]};
+const menuItems=['Garage','Engine Workshop','Parts Shop','Tool Shop','Fluids & Oils','Inventory & Stock','Customer Jobs','Settings','Dashboard'];
+const parts=[['Spark Plug',90],['Oil Filter',120],['Piston',280],['Brake Pads',160],['Air Filter',110],['Clutch Kit',420],['Timing Chain',350],['Gasket Set',240]];
+const tools=[['Wrench Set',180],['Screwdriver',60],['Socket Set',250],['Torque Wrench',450],['Compression Tester',650],['Pliers',90]];
+const fluids=[['Engine Oil',55],['Coolant',40],['Brake Fluid',35],['Fork Oil',45],['Cleaner',25]];
+const jobs=[['Oil service','Oil Filter','Wrench Set','Engine Oil',300],['Spark plug replacement','Spark Plug','Wrench Set',null,350],['Brake service','Brake Pads','Wrench Set',null,450],['Air filter service','Air Filter','Screwdriver',null,320],['Piston repair','Piston','Socket Set',null,700]];
+function stats(){$('money').textContent='$'+S.cash.toLocaleString();$('xp').textContent=S.xp;$('level').textContent=S.level}
+function earn(x,c=0){S.xp+=x;S.cash+=c;S.level=Math.floor(S.xp/500)+1;stats()}
+function showMenu(){ $('menu').classList.add('open') }function hideMenu(){$('menu').classList.remove('open')}
+$('open').onclick=showMenu;$('close').onclick=hideMenu;
+function drawNav(){ $('nav').innerHTML=menuItems.map(x=>`<button data-page="${x}">${x}</button>`).join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{page(b.dataset.page);hideMenu()})}
+$('search').oninput=()=>{let q=$('search').value.toLowerCase();$('nav').querySelectorAll('button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))};
+function page(p){if(p==='Garage')garage();if(p==='Engine Workshop')engine();if(p==='Parts Shop')shop(parts,'parts');if(p==='Tool Shop')shop(tools,'tools');if(p==='Fluids & Oils')shop(fluids,'fluids');if(p==='Inventory & Stock')stock();if(p==='Customer Jobs')jobPage();if(p==='Settings')settings();if(p==='Dashboard')dashboard()}
+function garage(){$('content').innerHTML=`<div class="stage"><h2>🏍️ Motorcycle Garage</h2><p class="muted">Dirt Bike 450 • Workshop bay</p><div class="bike"><div class="wheel a"></div><div class="wheel b"></div><div class="frame"></div><div class="tank"></div><div class="seat"></div><div class="motor"></div><div class="handle"></div></div><div class="grid"><div class="item"><span class="muted">MOTORCYCLE</span><b>Dirt Bike 450</b></div><div class="item"><span class="muted">STATUS</span><b>${S.done.length?'Serviced':'Needs inspection'}</b></div></div></div>`}
+function engine(){$('content').innerHTML=`<div class="card"><h2>⚙️ Engine Workshop</h2><label>Fuel type</label><select class="field" id="fuel"><option>Petrol</option><option>Diesel</option></select><label>Cylinder layout</label><select class="field" id="cyl">${Array.from({length:8},(_,i)=>`<option value="${i+1}">${i+1} cylinder${i?'s':''}</option>`).join('')}</select><button id="apply">Apply engine setup</button><div class="muted">Petrol maximum: 8,000 RPM • Diesel maximum: 4,500 RPM</div></div><div class="grid">${['Compression','Ignition','Air intake','Lubrication'].map(x=>`<div class="item"><b>${x}</b><button data-check="${x}">Inspect</button></div>`).join('')}</div><div class="card" id="inspection">Choose an inspection.</div>`;
+$('fuel').value=S.fuel;$('cyl').value=S.cyl;$('apply').onclick=()=>{S.fuel=$('fuel').value;S.cyl=+$('cyl').value;limit();earn(20);alert('Engine setup applied.')};document.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>{$('inspection').textContent=b.dataset.check+' inspection complete. Check stock and tools before repairing.';earn(10)})}
+function shop(list,kind){let obj=S[kind];$('content').innerHTML=`<div class="card"><h2>${kind==='parts'?'🔩 Parts Shop':kind==='tools'?'🧰 Tool Shop':'🛢️ Fluids & Oils'}</h2><p class="muted">Buy items with workshop cash.</p><div class="grid">${list.map(([n,c])=>`<div class="item"><b>${n}</b><span class="muted">$${c} • Stock: ${obj[n]===true?'Owned':obj[n]||0}</span><button data-buy="${n}" data-cost="${c}" ${obj[n]===true?'disabled':''}>${obj[n]===true?'Owned':'Buy'}</button></div>`).join('')}</div></div>`;$('content').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{let n=b.dataset.buy,c=+b.dataset.cost;if(S.cash<c)return alert('Not enough cash.');S.cash-=c;if(kind==='tools')obj[n]=true;else obj[n]=(obj[n]||0)+1;stats();shop(list,kind)})}
+function stock(){$('content').innerHTML='<div class="card"><h2>📦 Inventory & Stock</h2>'+[['Parts',S.parts],['Tools',S.tools],['Fluids',S.fluids]].map(([t,o])=>`<h3>${t}</h3><div class="grid">${Object.entries(o).map(([n,v])=>`<div class="item"><b>${n}</b><span class="muted">${v===true?'Owned':v+' in stock'}</span></div>`).join('')}</div>`).join('')+'</div>'}
+function jobPage(){$('content').innerHTML=`<div class="card"><h2>📋 Customer Jobs</h2><p class="muted">Complete jobs when you have the required parts, tools and fluids.</p><div class="grid">${jobs.map(([n,part,tool,fluid,reward],i)=>`<div class="item"><b>${n}</b><span class="muted">Reward: $${reward}</span><span class="muted">Needs: ${part}, ${tool}${fluid?', '+fluid:''}</span><button data-job="${i}" ${S.done.includes(i)?'disabled':''}>${S.done.includes(i)?'Completed':'Complete repair'}</button></div>`).join('')}</div></div>`;$('content').querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{let i=+b.dataset.job,[n,p,t,f,r]=jobs[i];if(!S.tools[t])return alert('You need '+t+'.');if(!S.parts[p])return alert('You need '+p+'.');if(f&&!S.fluids[f])return alert('You need '+f+'.');S.parts[p]--;if(f)S.fluids[f]--;S.done.push(i);earn(100,r);jobPage()})}
+function settings(){$('content').innerHTML='<div class="card"><h2>⚙️ Settings</h2><p>Game progress is stored for this browser session.</p><button id="reset">Reset game</button></div>';$('reset').onclick=()=>{if(confirm('Reset all game progress?'))location.reload()}}
+function dashboard(){$('content').innerHTML=`<div class="card"><h2>📊 Dashboard</h2><div class="grid"><div class="item">Cash: $${S.cash}</div><div class="item">Level: ${S.level}</div><div class="item">XP: ${S.xp}</div><div class="item">Jobs done: ${S.done.length}</div></div></div>`}
+function limit(){let max=S.fuel==='Diesel'?4500:8000;$('limit').textContent=S.fuel+' limit: '+max.toLocaleString()+' RPM';S.rpm=Math.min(S.rpm,max)}
+function tick(){let max=S.fuel==='Diesel'?4500:8000,target=S.held?max*.94:0,step=S.held?85:65;S.rpm+=Math.sign(target-S.rpm)*Math.min(Math.abs(target-S.rpm),step);$('rpm').textContent=Math.round(S.rpm).toLocaleString();$('meter').style.width=(S.rpm/max*100)+'%';requestAnimationFrame(tick)}
+$('throttle').onpointerdown=e=>{e.preventDefault();S.held=true};['pointerup','pointerleave','pointercancel'].forEach(ev=>$('throttle').addEventListener(ev,()=>S.held=false));$('stop').onclick=()=>S.held=false;document.addEventListener('visibilitychange',()=>{if(document.hidden)S.held=false});
+drawNav();stats();limit();garage();tick();
+</script>
+</body>
+</html>
